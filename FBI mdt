@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MDT - Simulación (ficticio)</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#0ea5a4;--muted:#94a3b8}
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,Arial,sans-serif;margin:0;min-height:100vh;background:linear-gradient(180deg,#071127 0%, #0b1724 100%);color:#e6eef6;padding:24px}
+    .wrap{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;gap:18px}
+    h1{margin:0;font-size:20px}
+    .card{background:var(--card);padding:18px;border-radius:12px;margin-top:18px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input,select,textarea,button{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button.primary{background:var(--accent);border:none;color:#052021;font-weight:700;cursor:pointer}
+    .small{width:auto;padding:8px 12px;font-size:14px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left;font-size:14px}
+    .muted{color:var(--muted);font-size:13px}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .badge{display:inline-block;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);font-size:13px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>MDT - Simulación (ficticio)</h1>
+        <div class="muted">Sistema para roleplay — NO usa datos reales</div>
+      </div>
+    </header>
+
+    <!-- Panel principal -->
+    <div class="card">
+      <div class="row">
+        <div class="col">
+          <h3>Buscar ciudadano / placa</h3>
+          <div class="grid">
+            <div>
+              <label for="buscarCedula">Número de cédula / ID</label>
+              <input id="buscarCedula" placeholder="ej. 12345678" />
+            </div>
+            <div>
+              <label for="buscarMatricula">Matrícula / Placa</label>
+              <input id="buscarMatricula" placeholder="ej. ABC123" />
+            </div>
+          </div>
+          <div style="margin-top:10px" class="actions">
+            <button class="small" id="btnBuscarCedula">Buscar cédula</button>
+            <button class="small" id="btnBuscarMatricula">Buscar matrícula</button>
+            <button class="small" id="btnListAll">Mostrar todo</button>
+            <button class="small primary" id="btnReset">Resetear datos</button>
+          </div>
+        </div>
+
+        <div class="col">
+          <h3>Añadir ciudadano (ficticio)</h3>
+          <label for="newNombre">Nombre completo</label>
+          <input id="newNombre" placeholder="Juan Pérez" />
+          <div class="grid" style="margin-top:8px">
+            <div>
+              <label for="newCedula">Cédula / ID</label>
+              <input id="newCedula" placeholder="12345678" />
+            </div>
+            <div>
+              <label for="newMatricula">Matrícula</label>
+              <input id="newMatricula" placeholder="ABC123" />
+            </div>
+          </div>
+          <div style="margin-top:8px" class="actions">
+            <button id="btnAddCitizen" class="primary small">Agregar ciudadano</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multas y cargos -->
+    <div class="card">
+      <h3>Multas / Cargos</h3>
+      <div class="grid">
+        <div>
+          <label for="selectCitizen">Seleccionar ciudadano (ID)</label>
+          <select id="selectCitizen"></select>
+          <label for="monto" style="margin-top:8px">Monto / Descripción</label>
+          <input id="monto" placeholder="100 - Exceso de velocidad" />
+          <div class="actions" style="margin-top:8px">
+            <button id="btnAddFine" class="small">Agregar multa</button>
+            <button id="btnAddCharge" class="small">Agregar cargo</button>
+          </div>
+        </div>
+        <div>
+          <label>Últimas acciones (registro)</label>
+          <div id="log" style="min-height:120px;background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;overflow:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="card">
+      <h3>Resultados</h3>
+      <div id="results">Usa el buscador para ver datos aquí.</div>
+    </div>
+
+    <footer>Datos guardados localmente en tu navegador (localStorage). ¿Quieres compartir entre jugadores? Puedo añadir Firebase o un backend ficticio.</footer>
+  </div>
+
+  <script>
+    // Simulación simple usando localStorage
+    const STORAGE_KEY = 'mtd_demo_data_v1';
+
+    function loadData(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return {citizens:[], logs:[]};
+      try{ return JSON.parse(raw); }catch(e){ return {citizens:[], logs:[]}};
+    }
+    function saveData(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+    // Inicializar con algunos objetos de ejemplo para probar
+    let db = loadData();
+    if(db.citizens.length===0){
+      db.citizens.push({id:'12345678',name:'Carlos Gomez',plate:'ABC123',fines:[],charges:[]});
+      db.citizens.push({id:'87654321',name:'María López',plate:'XYZ987',fines:[],charges:[]});
+      db.logs.push({time:Date.now(),text:'Datos de ejemplo creados'});
+      saveData(db);
+    }
+
+    // Helpers UI
+    const $ = id => document.getElementById(id);
+    function addLog(txt){
+      db.logs.unshift({time:Date.now(),text:txt});
+      if(db.logs.length>50) db.logs.pop();
+      saveData(db);
+      renderLog();
+    }
+
+    function renderLog(){
+      const el = $('log');
+      el.innerHTML = db.logs.map(l=>`<div class="muted">${new Date(l.time).toLocaleString()} — ${l.text}</div>`).join('');
+    }
+
+    function renderSelect(){
+      const sel = $('selectCitizen');
+      sel.innerHTML = '<option value="">-- Selecciona --</option>' + db.citizens.map(c=>`<option value="${c.id}">${c.id} — ${c.name}</option>`).join('');
+    }
+
+    function renderResultsHtml(obj){
+      if(!obj) return '<div class="muted">No encontrado.</div>';
+      let s = `<div><strong>${obj.name}</strong> <span class="badge">ID: ${obj.id}</span> <span class="badge">Placa: ${obj.plate || '—'}</span></div>`;
+      s += '<h4>Multas</h4>';
+      s += obj.fines.length? `<table><thead><tr><th>Fecha</th><th>Detalle</th></tr></thead><tbody>` + obj.fines.map(f=>`<tr><td>${new Date(f.time).toLocaleString()}</td><td>${f.text}</td></tr>`).join('') + '</tbody></table>' : '<div class="muted">Sin multas.</div>';
+      s += '<h4>Cargos</h4>';
+      s += obj.charges.length? `<table><thead><tr><th>Fecha</th><th>Detalle</th></tr></thead><tbody>` + obj.charges.map(f=>`<tr><td>${new Date(f.time).toLocaleString()}</td><td>${f.text}</td></tr>`).join('') + '</tbody></table>' : '<div class="muted">Sin cargos.</div>';
+      return s;
+    }
+
+    function findById(id){ return db.citizens.find(c=>c.id===id); }
+    function findByPlate(p){ return db.citizens.find(c=>c.plate && c.plate.toLowerCase()===p.toLowerCase()); }
+
+    // Eventos
+    $('btnBuscarCedula').addEventListener('click', ()=>{
+      const id = $('buscarCedula').value.trim();
+      if(!id){ alert('Escribe una cédula/ID'); return; }
+      const c = findById(id);
+      $('results').innerHTML = renderResultsHtml(c);
+      addLog(`Búsqueda por cédula: ${id} — ${c ? 'encontrado' : 'no encontrado'}`);
+    });
+
+    $('btnBuscarMatricula').addEventListener('click', ()=>{
+      const p = $('buscarMatricula').value.trim();
+      if(!p){ alert('Escribe una matrícula'); return; }
+      const c = findByPlate(p);
+      $('results').innerHTML = renderResultsHtml(c);
+      addLog(`Búsqueda por matrícula: ${p} — ${c ? 'encontrado' : 'no encontrado'}`);
+    });
+
+    $('btnListAll').addEventListener('click', ()=>{
+      const html = '<table><thead><tr><th>ID</th><th>Nombre</th><th>Placa</th><th>Multas</th><th>Cargos</th></tr></thead><tbody>' + db.citizens.map(c=>`<tr><td>${c.id}</td><td>${c.name}</td><td>${c.plate||'—'}</td><td>${c.fines.length}</td><td>${c.charges.length}</td></tr>`).join('') + '</tbody></table>';
+      $('results').innerHTML = html;
+      addLog('Listado de todos los ciudadanos');
+    });
+
+    $('btnAddCitizen').addEventListener('click', ()=>{
+      const name = $('newNombre').value.trim();
+      const id = $('newCedula').value.trim();
+      const plate = $('newMatricula').value.trim();
+      if(!name || !id){ alert('Nombre e ID son obligatorios'); return; }
+      if(findById(id)){ alert('Ya existe un ciudadano con esa cédula'); return; }
+      const obj = {id, name, plate, fines:[], charges:[]};
+      db.citizens.push(obj);
+      saveData(db);
+      renderSelect();
+      addLog(`Ciudadano agregado: ${id} — ${name}`);
+      $('newNombre').value='';$('newCedula').value='';$('newMatricula').value='';
+    });
+
+    $('btnAddFine').addEventListener('click', ()=>{
+      const id = $('selectCitizen').value;
+      const text = $('monto').value.trim();
+      if(!id){ alert('Selecciona un ciudadano'); return; }
+      if(!text){ alert('Describe la multa'); return; }
+      const c = findById(id);
+      c.fines.push({time:Date.now(),text});
+      saveData(db);
+      addLog(`Multa agregada a ${id}: ${text}`);
+      $('monto').value='';
+    });
+
+    $('btnAddCharge').addEventListener('click', ()=>{
+      const id = $('selectCitizen').value;
+      const text = $('monto').value.trim();
+      if(!id){ alert('Selecciona un ciudadano'); return; }
+      if(!text){ alert('Describe el cargo'); return; }
+      const c = findById(id);
+      c.charges.push({time:Date.now(),text});
+      saveData(db);
+      addLog(`Cargo agregado a ${id}: ${text}`);
+      $('monto').value='';
+    });
+
+    $('btnReset').addEventListener('click', ()=>{
+      if(confirm('Eliminar todos los datos de prueba del navegador?')){
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    });
+
+    // Inicializar UI
+    renderLog();
+    renderSelect();
+    // Mostrar primer ejemplo
+    const first = db.citizens[0];
+    $('results').innerHTML = renderResultsHtml(first);
+  </script>
+</body>
+</html>
